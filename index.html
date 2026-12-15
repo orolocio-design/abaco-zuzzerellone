@@ -43,7 +43,7 @@ input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:1
 <div class="range"><span id="lo"></span><i>← la parola è qui in mezzo →</i><span id="hi"></span></div>
 <p id="msg" class="mut" style="text-align:center"></p>
 <div id="ga" class="hide"><div class="row"><input id="w" placeholder="Scrivi una parola in mezzo" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="go">Prova</button></div>
-<button class="g" id="giveup" style="margin-top:10px">Mi arrendo</button></div>
+<button class="g" id="tip" style="margin-top:10px">💡 Consiglio</button><button class="g" id="giveup" style="margin-top:10px">Mi arrendo</button><p id="tipbox" class="mut"></p></div>
 <div id="gb" class="hide"><p style="text-align:center;font-size:1.5rem;margin:.2em 0" id="cg"></p>
 <button id="pre">La mia parola viene prima</button><button id="dop">La mia parola viene dopo</button><button id="ex" class="ok" style="background:var(--ok)">È questa!</button></div>
 <div id="alpha"></div>
@@ -56,9 +56,9 @@ const D="abate abati abbagli abbaglia abbagliai abbagliamo abbagliano abbagliare
 const LO0="abaco",HI0="zuzzurellone";
 for(const A of [D,C])for(let i=A.length-1;i>=0;i--)if(/[jkwxy]/.test(A[i])){S.delete(A[i]);A.splice(i,1)}
 const $=id=>document.getElementById(id);
-let lo,hi,secret,tries,over;
+let lo,hi,secret,tries,over,tipLevel=0;
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
-function bounds(){$("lo").textContent=lo;$("hi").textContent=hi;alpha()}
+function bounds(){$("lo").textContent=lo;$("hi").textContent=hi;tipLevel=0;$("tipbox").textContent="";alpha()}
 function alpha(){
  const c=D.filter(w=>w>lo&&w<hi),L="abcdefghilmnopqrstuvz";
  let h="<p class=mut style='margin:.8em 0 .3em'>Lettere ancora possibili, posizione per posizione (verde = obbligata). Parole possibili nel dizionario: <b>"+c.length+"</b></p>";
@@ -92,7 +92,27 @@ function tryWord(){
   if(w===secret){over=true;$("msg").innerHTML="<b class=ok>Indovinato in "+tries+" tentativ"+(tries===1?"o":"i")+"!</b> La parola era «"+secret+"».";log(w+" — esatto!","ok");return}
   if(w<secret){lo=w;log(w+" → la parola viene dopo")}else{hi=w;log(w+" → la parola viene prima")}
   $("msg").textContent="Tentativo "+tries+": "+(w<secret?"dopo":"prima")+" di «"+w+"».";bounds();
+}function tip(){
+  if(over)return;
+  const c=D.filter(w=>w>lo&&w<hi);
+  if(!c.length){$("tipbox").textContent="Nel dizionario non c’è nessuna parola in mezzo.";return}
+  const mid=c[Math.floor(c.length/2)];
+  const passi=Math.ceil(Math.log2(c.length+1));
+  tipLevel=c.length===1?3:Math.min(tipLevel+1,3);
+  let t;
+  if(tipLevel===1){
+    t="Restano "+c.length+" parole possibili. Se a ogni tentativo scegli una parola a metà del campo, ne bastano al massimo circa "+passi+".";
+  }else if(tipLevel===2){
+    let k=0;while(k<c[0].length&&c.every(w=>w[k]===c[0][k]))k++;
+    const cs=c.filter(w=>w.length>k);
+    const l=cs[Math.floor(cs.length/2)][k];
+    t="La "+(k+1)+"ª lettera è la prima ancora incerta. Prova una parola che in quella posizione abbia la lettera «"+l.toUpperCase()+"», a metà tra quelle possibili.";
+  }else{
+    t="Prova con «"+mid+"»: sta a metà del campo e, qualunque sia la risposta, dimezza le possibilità.";
+  }
+  $("tipbox").textContent=t;
 }
+$("tip").onclick=tip;
 $("a").onclick=()=>begin("a");$("b").onclick=()=>begin("b");
 $("go").onclick=tryWord;$("w").addEventListener("keydown",e=>{if(e.key==="Enter")tryWord()});
 $("giveup").onclick=()=>{if(over)return;over=true;$("msg").innerHTML="La parola era «<b>"+secret+"</b>».  Ha vinto il vocabolario."};
